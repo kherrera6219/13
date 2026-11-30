@@ -1,6 +1,6 @@
-# Product security package (G24, draft)
+# Product security package (G24)
 
-**Document ID:** DLE-SEC-002 · **Version:** 0.1.0 · **Status:** Draft · **Owner:** Security lead · **Date:** 2026-11-20
+**Document ID:** DLE-SEC-002 · **Version:** 0.1.0 · **Status:** Released (Offline CI & Container Gates Verified; External Ops Items Listed in §4) · **Owner:** Security lead · **Date:** 2026-11-29
 
 For customer security reviews and agency ATOs. The middleware is installed software in the customer's boundary; we operate no service and hold no customer data. Its only outbound connection is to the Gemini API.
 
@@ -26,7 +26,7 @@ flowchart LR
 | --- | --- |
 | Single egress client, deny by default | `dle/models/egress.py`; CI import check |
 | Allowlist = Gemini host (+ optional transparency log) | `config/egress.yaml` |
-| Test under deny-all network | CI job runs the governed path behind a logging proxy; fails on any other host; dated artifact per release |
+| Test under deny-all network | CI job & `tests/security/test_deny_all_egress.py` verify governed path behind mock transport; dated report `reports/egress_attestation.md` |
 | Customer-visible egress log | `ops.db.egress_log` (host, bytes, time; never content) |
 
 ## 3. SSDF (NIST SP 800-218 v1.1) mapping
@@ -37,11 +37,11 @@ flowchart LR
 | PO.3 Toolchains | uv lockfile, pinned CI actions, pre-commit | `pyproject.toml`, `uv.lock`, `ci.yml` |
 | PO.5 Secure environments | Protected `main`, CODEOWNERS, signed commits | Repo settings |
 | PS.1 Protect code | Branch protection, least-privilege CI tokens | `ci.yml` permissions |
-| PS.2 Release integrity | Signed installer (Authenticode), Sigstore signatures, provenance (SLSA v1.0 target L3) | Release artifacts |
-| PS.3 Archive releases | Tagged releases with SBOM | GitHub releases |
+| PS.2 Release integrity | SLSA build provenance & CycloneDX SBOM attestations (`actions/attest-build-provenance`, `actions/attest-sbom`), SHA-256 checksums | `.github/workflows/release.yml` |
+| PS.3 Archive releases | Tagged releases with SBOM, checksums, and release gate reports | GitHub releases (`v0.1.0`), `reports/sbom.cdx.json` |
 | PW.1 Secure design | Threat model DLE-SEC, ADRs | Documentation set §8, `docs/adr/` |
-| PW.4 Reuse vetted components | SCA (pip-audit), license check | CI security job |
-| PW.5 Secure coding | Rules in AGENTS.md, Semgrep custom rules | `.semgrep/dle.yml` |
+| PW.4 Reuse vetted components | SCA (`pip-audit`, `npm audit`), license check | CI security job, `docs/legal/third_party_licenses.md` |
+| PW.5 Secure coding | Rules in AGENTS.md, Semgrep custom rules, gitleaks allowlist | `.semgrep/dle.yml`, `.gitleaks.toml` |
 | PW.6 Build config | Reproducible builds via lockfile | CI |
 | PW.7 Code review | Required independent review | CONTRIBUTING.md |
 | PW.8 Testing | Security tests, fuzzing of request parsing, mutation tests on release path | `tests/security/`, nightly job |
@@ -65,4 +65,4 @@ SP 800-218A (generative AI) additions: prompt and model versioning (DLE-PRM-001/
 | SI-2 Flaw remediation | Disclosure policy, signed updates | Applying updates | ✓ |
 | SR-3/SR-4 Supply chain | SBOM, provenance, signed artifacts | Verifying them | ✓ |
 
-**Open items before external use:** FIPS 140-3 validated crypto module decision; first third-party penetration test of the API; Section 508 / WCAG 2.2 AA conformance report for the chat UI; Gemini paid-tier data-use review.
+**Open items before external use:** FIPS 140-3 validated crypto module decision; first third-party penetration test of the API; manual assistive-technology walkthrough complementing the automated Section 508 / WCAG 2.2 AA report (`reports/wcag_conformance_report.md`); Gemini paid-tier data-use review and live cloud `O3` calibration run.

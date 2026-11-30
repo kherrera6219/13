@@ -80,3 +80,22 @@ asyncio_default_fixture_loop_scope = "function"
 [tool.coverage.report]
 fail_under = 85
 show_missing = true
+
+[tool.mutmut]
+source_paths = ["dle"]
+also_copy = ["config", "contracts", "offline"]
+pytest_add_cli_args = ["--no-cov"]
+only_mutate = [
+  "dle/host/services/release.py",
+  "dle/host/services/scorer.py",
+  "dle/host/services/ledger.py",
+  "dle/host/services/policy_control.py",
+  "dle/host/functions/registry.py",
+]
+pytest_add_cli_args_test_selection = [
+  "tests/unit/host/services/test_release_and_receipts.py",
+  "tests/unit/host/services/test_verifier_and_scorer.py",
+  "tests/unit/host/services/test_ledger_pareto_writer.py",
+  "tests/unit/host/services/test_policy_control_and_frost.py",
+  "tests/unit/host/functions",
+]

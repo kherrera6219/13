@@ -6,6 +6,7 @@ on:
     branches: [main]
   schedule:
     - cron: "17 9 * * *"   # nightly live Gemini tests and full mutation run
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,10 +36,10 @@ jobs:
           fi
       - name: Lint and format check
         run: |
-          uv run ruff format --check dle tests
-          uv run ruff check dle tests
+          uv run ruff format --check dle tests offline
+          uv run ruff check dle tests offline
       - name: Strict type check
-        run: uv run mypy --strict dle
+        run: uv run mypy --strict dle offline
       - name: Contract validation (enabled in P1-02)
         run: |
           if [ -f dle/tools/validate_contracts.py ]; then
@@ -134,8 +135,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - name: Mutation tests (enabled when host services/kernel exist)
         run: |
-          if [ -d dle/host/services ] || [ -d dle/host/functions/kernel ]; then
-            uv run mutmut run --paths-to-mutate dle/host/services,dle/host/functions/kernel
+          if [ -d dle/host/services ] && [ -d dle/host/functions ]; then
+            uv run mutmut run
+            uv run mutmut results
           else
-            echo "Skipping mutmut until host services/kernel are implemented"
+            echo "Skipping mutmut until host services/functions are implemented"
           fi

@@ -53,10 +53,10 @@ Response headers carry `X-DLE-Release-Mode` (`released` | `released_advisory` | 
 | Static typing & lint (`mypy --strict`, `ruff`, contracts, egress AST) | `73` strict files clean, `52` function schemas valid, `0` forbidden egress imports |
 | Gemini SDK compat (`test_python_sdk.py`, `js_sdk_compat.mjs`) | `26` Python SDK cases + `24` JS SDK cases passed |
 | Browser UI (`eslint`, `tsc`, `vite build`, `test-storybook`) | `68/68` Storybook + WCAG 2.2 AA `axe-core` tests passed |
-| SAST & SCA (`semgrep`, `pip-audit`) | `0` Semgrep findings (`191` rules / `153` files), `0` known CVEs |
-| Release artifacts (`reports/`) | [phase7_gate.md](reports/phase7_gate.md), [evaluation_study_report.md](reports/evaluation_study_report.md), [system_card.md](reports/system_card.md), [sbom.cdx.json](reports/sbom.cdx.json) (CycloneDX `1.6`, `51` components), [egress_attestation.md](reports/egress_attestation.md) |
+| SAST & SCA (`semgrep`, `pip-audit`, `npm audit`, `gitleaks`) | `0` Semgrep findings (`191` rules / `153` files), `0` Python/UI CVEs, `0` secret leaks |
+| Release artifacts (`reports/`) | [phase7_gate.md](reports/phase7_gate.md), [evaluation_study_report.md](reports/evaluation_study_report.md), [system_card.md](reports/system_card.md), [sbom.cdx.json](reports/sbom.cdx.json) (CycloneDX `1.6`, `55` components), [egress_attestation.md](reports/egress_attestation.md), [wcag_conformance_report.md](reports/wcag_conformance_report.md) |
 
-> **Note:** Offline `O3` evaluation used `FakeModel` + `DeterministicLexicalNliScorer`; live Gemini cloud `O3` evaluation, paid-tier data-governance review, FIPS 140-3 crypto validation, SLSA/Sigstore signing, native Windows host test execution, and third-party penetration testing remain tracked in [reports/phase7_gate.md](reports/phase7_gate.md) and [docs/security/product_security_package.md](docs/security/product_security_package.md) prior to external production deployment.
+> **Note:** Offline `O3` evaluation used `FakeModel` + `DeterministicLexicalNliScorer`; live Gemini cloud `O3` evaluation, paid-tier data-governance review, FIPS 140-3 crypto validation, manual assistive-technology ATO walkthrough, and third-party penetration testing remain tracked in [reports/phase7_gate.md](reports/phase7_gate.md) and [docs/security/product_security_package.md](docs/security/product_security_package.md) prior to external production deployment.
 
 ## Repository Layout
 

@@ -83,9 +83,9 @@ Components: `O3`, `P05`, `P09`.
 
 ---
 
-## 3. Open Items Deferred to Later Phases
+## 3. Deferred Items Status
 
-| Item | Timing | Default / Options |
+| Item | Timing | Status / Notes |
 | --- | --- | --- |
-| **D4 · Pilot domain corpus** | Phase 3 | Seed Warehouse Substitution first (fixtures exist), then add a regulated domain corpus. |
-| **P1-20 · Legacy 21-test DVSS pilot** | Phase 1 Wave 1C | Import external pilot source files if provided, or construct the 21 §18 acceptance tests directly from white paper §18 and Appendix G. |
+| **D4 · Pilot domain corpus** | Phase 3 | **Completed (Warehouse Substitution):** Seeded `config/pilots/warehouse_substitution/` in Phase 3; an additional regulated domain corpus remains optional post-`v0.1.0`. |
+| **P1-20 · Legacy 21-test DVSS pilot** | Phase 1 Wave 1C | **Completed:** Migrated 21-test §18 acceptance suite onto `H16` (`DVSS-K10`/`K11`/`K12`) and schema 3.8.0 receipts (`dle/host/services/pilot.py`, `tests/engines/legacy_pilot/test_acceptance.py`). |

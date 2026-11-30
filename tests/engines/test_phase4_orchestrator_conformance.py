@@ -526,14 +526,15 @@ async def test_phase4_fake_upstream_gemini_replay_parity(tmp_path: Path) -> None
         env.close()
 
 
+@pytest.mark.live
 @pytest.mark.skipif(
-    not os.environ.get("DLE_LIVE_GEMINI_API_KEY"),
-    reason="Set DLE_LIVE_GEMINI_API_KEY to run live Gemini API conformance",
+    not (os.environ.get("DLE_LIVE_GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")),
+    reason="Set DLE_LIVE_GEMINI_API_KEY or GEMINI_API_KEY to run live Gemini API conformance",
 )
 @pytest.mark.asyncio
 async def test_phase4_live_gemini_conformance_opt_in(tmp_path: Path) -> None:
     """T-ENG-WF-07: Opt-in §18 Phase 4 live Gemini conformance via GeminiAdapter."""
-    live_key = os.environ["DLE_LIVE_GEMINI_API_KEY"]
+    live_key = os.environ.get("DLE_LIVE_GEMINI_API_KEY") or os.environ["GEMINI_API_KEY"]
     cfg = load_config(CONFIG_DIR)
     reg = ModelRegistry(cfg.model_pins)
     async with EgressClient(allowlist=cfg.egress) as egress:

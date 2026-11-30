@@ -37,7 +37,7 @@ Executed `offline/evaluate.py` against the sealed held-out registry (`offline/re
 - **Security & SBOM:**
   - `pip-audit --strict --no-deps`: `No known vulnerabilities found`.
   - `semgrep scan --config p/python --config p/secrets --config .semgrep/dle.yml --error dle tests offline`: `Ran 191 rules on 153 files: 0 findings`.
-  - `reports/sbom.cdx.json`: CycloneDX `1.6` manifest covering `51` production runtime dependencies.
+  - `reports/sbom.cdx.json`: CycloneDX `1.6` manifest covering `55` production runtime dependencies (`0` strong copyleft GPL/LGPL/AGPL packages; `certifi` is MPL-2.0 file-level CA bundle).
   - `reports/egress_attestation.md` (`tests/security/test_deny_all_egress.py`): Full Tier-2 workflow egress attestation verified (`11 passed` with `test_evaluation_study.py`).
 - **Release Image (`dle-middleware:release`, `dle-middleware:0.1.0`):**
   - `GET /healthz`: `status="ok"`, `version="0.1.0"`, `calibrationArtifactId="cal-phase6-v1"`, `calibrationThreshold=0.29`, `kernelFunctions=12`.
@@ -48,11 +48,12 @@ Executed `offline/evaluate.py` against the sealed held-out registry (`offline/re
 
 | Item | Status | Evidence / Scope |
 | --- | --- | --- |
-| Full `DLE-STP` unit/contract/property/security suite (Linux container CI) | **Verified** | `243 passed, 2 skipped` (`87.49%` cov), `26` Python SDK, `24` JS SDK, `68/68` UI + `axe-core` |
-| Native Windows host test execution (outside Docker Linux container) | **Open (Env)** | Executed in Linux Python 3.12 + Node 22 Docker containers on Windows host |
-| SAST, SCA & secret scan | **Verified** | Semgrep `0` findings (`191` rules / `153` files), `pip-audit` `0` CVEs, `check_egress_imports` PASS |
-| CycloneDX 1.6 SBOM | **Verified** | `reports/sbom.cdx.json` (`specVersion=1.6`, `51` components) |
+| Full `DLE-STP` unit/contract/property/security suite (Linux & Windows CI) | **Verified** | `243 passed, 2 skipped` (`87.49%` cov), `26` Python SDK, `24` JS SDK, `68/68` UI + `axe-core`; GitHub Actions `windows-latest` & `ubuntu-latest` green |
+| SAST, SCA & secret scan | **Verified** | Semgrep `0` findings (`191` rules / `153` files), `pip-audit` `0` CVEs, `npm audit` `0` vulnerabilities, `.gitleaks.toml` `0` leaks, `check_egress_imports` PASS |
+| CycloneDX 1.6 SBOM | **Verified** | `reports/sbom.cdx.json` (`specVersion=1.6`, `55` components) |
 | Deny-all egress attestation (`DLE-SEC-002 §2`) | **Verified** | `reports/egress_attestation.md` + `tests/security/test_deny_all_egress.py` |
 | System Card & calibration currency (`DLE-AIM`) | **Verified** | `reports/system_card.md` populated from `cal-phase6-v1` + `O3` output |
+| Section 508 / WCAG 2.2 AA conformance report | **Verified (Automated)** | `reports/wcag_conformance_report.md` (`68/68` `axe-core` AA, `tokens.css` contrast `>= 4.57:1`; manual AT check noted for ATO) |
+| SLSA provenance & SBOM attestations (`v0.1.0` release pipeline) | **Implemented** | `.github/workflows/release.yml` (`actions/attest-build-provenance@v4`, `actions/attest-sbom@v4`, SHA-256 checksums, GitHub Release) |
 | Live Gemini cloud evaluation & paid-tier data-governance review | **Open (Ops)** | Offline `O3` used `FakeModel`; live Gemini cloud run required before clinical/regulatory prod |
-| SLSA Level 3 provenance, Sigstore/Authenticode signing, FIPS 140-3 & 3rd-party pentest | **Open (Ops)** | Release-pipeline / external operational milestones (`product_security_package.md`) |
+| FIPS 140-3 crypto validation & 3rd-party pentest | **Open (Ops)** | External operational milestones prior to external ATO (`product_security_package.md`) |

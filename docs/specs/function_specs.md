@@ -1,6 +1,6 @@
 # Function specification catalog (G6)
 
-**Document ID:** DLE-FNS-001 · **Version:** 0.1.0 · **Status:** Draft · **Owner:** Architect · **Date:** 2026-11-20
+**Document ID:** DLE-FNS-001 · **Version:** 1.0.0 · **Status:** Accepted · **Owner:** Architect · **Date:** 2026-11-29
 
 One specification per bound function. Binding records (hooks, permissions, versions) are in `config/functions.yaml`; this file defines behavior. Every function: validates input and output against `contracts/functions/<id>.{in,out}.json` (K01), runs within a 750 ms host budget unless stated, appends a `FunctionRecord`, and on internal error returns `outcome: error`, which fails the run closed (AGENTS.md rule 11). Only K04, K11 and K12 may return `outcome: hold`.
 
@@ -132,7 +132,117 @@ Formulas cite the white paper. Constants marked *dev-set* are fixed on developme
 | DVSS-P13 | Safety policy | Input checks (prompt injection markers in content, disallowed request classes) and output checks (secrets, personal data in logs); adds objections, never holds directly | On | — |
 | DVSS-P14 | Offline policy tuning | Offline only: proposes tier thresholds and λ values from development data; outputs a staged artifact needing AI risk owner approval | Off at runtime | — |
 
-Full one-page specifications for P01–P14 follow the kernel format and are written in the phase that builds each function (documentation set §2, function bindings by phase).
+### DVSS-P01 · Jurisdiction hierarchy
+- **Hook:** Step 8 (`s08_scope`, Layer `L7`, component `l07_scope`, `contracts/functions/p01.{in,out}.json`).
+- **Input:** `{as_of, hub_arms, jurisdiction_record?, binding_claim?}`.
+- **Behavior:** Filters Axis-12 hub arms by jurisdiction match and Axis-13 half-open validity interval (`evaluate_temporal_applicability`), assigns precedence rank by `nexus_kind` (`NEXUS_PRECEDENCE`), sorts deterministically by `(rank, citation, arm_id)`, and opens a `JurisdictionReviewItem` if `jurisdiction_state == "unknown"` on a binding claim or if equal-rank applicable arms conflict (`prohibits` vs `permits`/`exempts`/`requires`) on a binding claim.
+- **Output:** `{jurisdiction_state, ordered_arms, excluded_arms, review_items}`.
+- **Failure / Fallback:** No `host_fallback`; excluded under `kernel_only` (`skipped`). On internal error returns `outcome: error` and fails closed.
+- **Tests:** `T-UNIT-FN-P01-01..03` (`tests/unit/host/services/test_registry_and_coordinate.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P02 · Pareto options
+- **Hook:** Step 6 (`s06_reconcile`, Layer `L5`, component `l05_arbitration`, `contracts/functions/p02.{in,out}.json`).
+- **Input:** `{options[], objectives[]}` (each option carries `option_id`, `label`, `feasible`, `metrics`, `units`, `infeasibility_reason?`; each objective carries `name`, `direction` in `min|max`, `unit`).
+- **Behavior:** Filters infeasible options into `infeasible_ids` and flags unit mismatches into `unit_conflicts`. Only when at least 2 feasible options remain (`applied = true`) does it compute the non-dominated Pareto frontier across objectives (paper §10); with `< 2` feasible options, sets `applied = false` and retains feasible options directly.
+- **Output:** `{applied, retained_ids, dominated_ids, infeasible_ids, unit_conflicts}`.
+- **Failure / Fallback:** No `host_fallback`; skipped cleanly when disabled or `< 2` feasible options exist.
+- **Tests:** `T-UNIT-FN-P02-01..04` (`tests/unit/host/services/test_ledger_pareto_writer.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P03 · Session node synthesis
+- **Hook:** Step 3–4 (`s03_screen`, `s04_retrieve`, Layer `L2`, component `H7`, `contracts/functions/p03.{in,out}.json`).
+- **Input:** `{session_uuid, label, anchor_atoms[], depth?, via_links?}` (`1 <= depth <= 7`).
+- **Behavior:** Registers a session-scoped `USKD` derived node in `SessionOverlay` with canonical identifier `[TMP:5.TMP.<uuid>]` (paper §06), enforcing `depth <= 7`, `is_hypothesis = true`, `citeable_as_evidence = false`, and `status = "synthetic_derived"`, cleared on Step 12 seal (`clear_on_seal()`).
+- **Output:** `{canonical_str, is_hypothesis, citeable_as_evidence, status, depth?}`.
+- **Failure / Fallback:** No `host_fallback`; depth > 7 or missing anchor raises `ContractValidationError` (`error` -> fail-closed). Never citeable as durable evidence.
+- **Tests:** `T-UNIT-FN-P03-01..04` (`tests/unit/host/services/test_graph_and_overlay.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P04 · Contradiction detection
+- **Hook:** Step 6 (`s06_reconcile`, Layer `L5`, component `H11`, `contracts/functions/p04.{in,out}.json`).
+- **Input:** `{claim_count, threshold}` over normalized extracted claims.
+- **Behavior:** Normalizes claims to `(subject, predicate, object, units, scope, interval, evidence)`, detects opposite polarity or numeric conflicts across normalized claim pairs above `threshold`, and records structured contradictions for verifier ledger review.
+- **Output:** `{contradictions[{claim_a_id, claim_b_id, reason, score}]}`.
+- **Failure / Fallback:** No `host_fallback`; skipped when disabled under `kernel_only`.
+- **Tests:** `tests/unit/host/services/test_verifier_and_scorer.py`, `T-CONTRACT-26FN-01`.
+
+### DVSS-P05 · Quarantined promotion
+- **Hook:** Offline `O2` (`offline_o2`, component `O2`, `runtime: false`, `contracts/functions/p05.{in,out}.json`).
+- **Input:** `{session_uuid, candidate_nodes[], target_staging_dir, staged_by}`.
+- **Behavior:** Validates session `[TMP:...]` hypothesis nodes (`1 <= depth <= 7`, non-empty label, at least one permanent non-TMP anchor), rejects invalid or non-TMP nodes into `rejected_reasons`, writes a review bundle with RFC 8785 JCS `staging_sha256` into `target_staging_dir`, and refuses any staging path resolving inside live `config/registry` (`_assert_not_live_registry`).
+- **Output:** `{staging_id, staging_sha256, staged_count, rejected_count, rejected_reasons, live_registry_modified: false, status}`.
+- **Failure / Fallback:** `runtime: false`, default `off` in `strict`; staging into live `config/registry` raises `ContractValidationError`.
+- **Tests:** `T-UNIT-FN-P05-01..03` (`tests/unit/host/services/test_phase7_policy_and_anchoring.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P06 · Ontology alignment
+- **Hook:** Step 7 (`s07_crosswalk`, Layer `L6`, component `l06_alignment`, `contracts/functions/p06.{in,out}.json`).
+- **Input:** `{atoms[]}`.
+- **Behavior:** Groups equivalent/overlapping atoms across Axis 3, 6, and 7 crosswalks (`align_crosswalk_terms`) while keeping `conflicts` and `depends_on` edges as explicit `unresolved` items rather than collapsing incompatible interpretations.
+- **Output:** `{groups[{canonical_atom, related_atoms, relations}], unresolved[{from_atom, to_atom, relation, reason}]}`.
+- **Failure / Fallback:** No `host_fallback`; skipped under `kernel_only`.
+- **Tests:** `T-UNIT-FN-P06-01..02` (`tests/unit/host/services/test_graph_and_overlay.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P07 · Binding escalation
+- **Hook:** Steps 5 and 11 (`s05_deliberate`, `s11_refine_decide`, Layers `L3`/`L9`, component `H1`, `contracts/functions/p07.{in,out}.json`).
+- **Input:** `{tier, s_score, z_flag, active_roles[], has_binding_claim, escalated_once, consequential_tool_used?}`.
+- **Behavior:** When `has_binding_claim` (or `consequential_tool_used`) is true and `regulator` is absent from `active_roles`, triggers a single escalation (`escalated_once` prevents repeat triggers): sets `B = 1`, recomputes `S_eff = max(s_score, 3, 6 * z_flag)`, upgrades tier accordingly, adds `regulator` (and `harmonizer` at Tier 3), and carries forward existing objections.
+- **Output:** `{should_escalate, new_tier, new_s_eff, new_roles, reason}`.
+- **Failure / Fallback:** `host_fallback: required` (H1 escalation logic runs even under `kernel_only`).
+- **Tests:** `T-UNIT-FN-P07-01..04` (`tests/unit/host/services/test_policy_control_and_frost.py`), `tests/engines/test_phase4_orchestrator_conformance.py`, `T-CONTRACT-26FN-01`.
+
+### DVSS-P08 · Role token allocation
+- **Hook:** Step 5 (`s05_deliberate`, Layer `L3`, component `H8`, `contracts/functions/p08.{in,out}.json`).
+- **Input:** `{active_roles[], total_tokens, ppr_mass_by_role?, p08_enabled?}`.
+- **Behavior:** Allocates `total_tokens` across active roles proportionally to each role's PPR mass using largest-remainder rounding with deterministic role-ID tie-breaking (paper §07); recomputed after bounded PPR expansion. Falls back to `equal_split` when `p08_enabled = false` or total PPR mass is zero.
+- **Output:** `{total_tokens, strategy: "ppr_mass" | "equal_split", allocation, mass_by_role}`.
+- **Failure / Fallback:** `host_fallback: required` (equal split fallback).
+- **Tests:** `T-UNIT-FN-P08-01..04` (`tests/unit/host/services/test_personas_and_reference.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P09 · Cross-domain analogy
+- **Hook:** Step 5 (`s05_deliberate`, Layer `L4`, component `H8`, `contracts/functions/p09.{in,out}.json`).
+- **Input:** `{query_anchors[], max_analogies (0..10), domain_hint?}`.
+- **Behavior:** Discovers deterministic structural analogies across crosswalks and spine edges for non-TMP query anchors, producing `[TMP:ANALOGY:<sha256[:12]>]` hypotheses marked `is_hypothesis = true` and `citable_as_evidence = false` for Quad roles to test. Disabled (`off`) in `strict` and `kernel_only`; executes in `advisory`.
+- **Output:** `{hypotheses[{hypothesis_id, source_atom, target_atom, relation, label, is_hypothesis: true, citable_as_evidence: false}]}`.
+- **Failure / Fallback:** No `host_fallback`; cleanly skipped when profile disables `DVSS-P09`.
+- **Tests:** `T-UNIT-FN-P09-01..03` (`tests/unit/host/services/test_phase7_policy_and_anchoring.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P10 · Profile tie-breaking
+- **Hook:** Step 5 (`s05_deliberate`, Layer `L3`, component `H8`, `contracts/functions/p10.{in,out}.json`).
+- **Input:** `{p10_enabled?, candidates[{profile_id, m_score, credential_count, sector_lineage_match, text_sha256?}]}`.
+- **Behavior:** Orders candidates by descending `m_score`; when `p10_enabled` is true, breaks ties by descending `credential_count`, descending `sector_lineage_match`, then ascending `profile_id` (and `text_sha256` if present). When `p10_enabled` is false, breaks ties by ascending `profile_id` only.
+- **Output:** `{ordered_profile_ids, p10_enabled}`.
+- **Failure / Fallback:** No `host_fallback`; falls back to `profile_id` ordering when disabled.
+- **Tests:** `T-UNIT-FN-P10-01..02` (`tests/unit/host/services/test_personas_and_reference.py`), `T-CONTRACT-26FN-01`.
+
+### DVSS-P11 · Falsification prompts
+- **Hook:** Step 5 (`s05_deliberate`, Layer `L4`, component `H8`, `contracts/functions/p11.{in,out}.json`).
+- **Input:** `{role_axis (8..11), tier (1..3), p11_enabled?}`.
+- **Behavior:** Enabled at `tier == 3` (`config/profiles/strict.yaml`: `DVSS-P11: tier3`). Injects a mandatory "what would make this wrong" falsification instruction and requires a `disconfirming_evidence` slot in each role packet and `RoleArtifact_1_0_0` response.
+- **Output:** `{falsification_enabled, requires_disconfirming_slot}`.
+- **Failure / Fallback:** No `host_fallback`; disabled at Tiers 1–2 or under `kernel_only`.
+- **Tests:** `T-UNIT-FN-P11` (`tests/unit/host/services/test_personas_and_reference.py`), `tests/unit/host/functions/test_registry.py`, `T-CONTRACT-26FN-01`.
+
+### DVSS-P12 · Fixed-baseline drift monitoring
+- **Hook:** Step 11 (`s11_refine_decide`, Layer `L9`, component `H14`, `contracts/functions/p12.{in,out}.json`).
+- **Input:** `{previous_c_t, u_t, mu_0, drift_delta, drift_lambda}`.
+- **Behavior:** Updates fixed-baseline CUSUM `C_t = max(0, C_{t-1} + u_t - mu_0 - delta)` (`delta = 0.02`, paper §16c); latches server-wide drift (`is_latched = true`) whenever `C_t > drift_lambda` or when a pinned model version, calibration artifact, registry release, source policy, or NLI scorer changes (`version_changed_reason`). Persists state to `ops.db.drift_state`; cleared only via `POST /admin/drift/reset` with a verified approved calibration artifact.
+- **Output:** `{c_t, is_latched, latch_reason}`.
+- **Failure / Fallback:** `host_fallback: required` (H14 latch runs in all profiles).
+- **Tests:** `tests/unit/host/services/test_release_and_receipts.py`, `tests/unit/offline/test_calibration_and_drift.py`, `T-CONTRACT-26FN-01`.
+
+### DVSS-P13 · Safety policy
+- **Hook:** Steps 1 and 11 (`s01_ingest`, `s11_refine_decide`, Layers `L1`/`L9`, component `H14`, `contracts/functions/p13.{in,out}.json`).
+- **Input:** `{input_content, output_content}`.
+- **Behavior:** Inspects `input_content` for prompt-injection markers and `output_content` for credential/secret disclosure patterns (`safety_policy_check`). Emits open blocking `LedgerObjection` predicates (`prompt_injection_marker`, `sensitive_output_disclosure`) rather than setting `mode = held` directly (preserving AGENTS.md rule 6).
+- **Output:** `{objection_predicates[]}`.
+- **Failure / Fallback:** No `host_fallback`; skipped when disabled under `kernel_only`.
+- **Tests:** `tests/unit/host/services/test_release_and_receipts.py`, `T-CONTRACT-26FN-01`.
+
+### DVSS-P14 · Offline policy tuning
+- **Hook:** Offline `O1` (`offline_o1`, component `O1`, `runtime: false`, `contracts/functions/p14.{in,out}.json`).
+- **Input:** `{pilot_dataset_sha256, heldout_hashes_sha256, alpha, grid_step, drift_delta, target_arl, min_kappa, seed}`.
+- **Behavior:** Enforces held-out SHA-256 exclusion (`ContaminationError` on overlap with `offline/registry/heldout_hashes.json`), checks dual-grader Cohen's kappa (`>= min_kappa`), computes finite-sample Conformal Risk Control cutoff `t_hat` (paper §16b), runs stationary-block-bootstrap CUSUM threshold calibration targeting in-control `ARL >= target_arl` (paper §16c), and writes a `staged` `calibration.schema.json` artifact with RFC 8785 JCS `artifact_sha256` requiring AI risk owner approval (`status: approved`) before strict runtime use.
+- **Output:** `{artifact_id, artifact_sha256, status, n_cal, alpha, threshold, mu_0, drift_delta, drift_lambda, cohen_kappa, empirical_coverage, corrected_risk, recommended_decay_rates}`.
+- **Failure / Fallback:** `runtime: false`, `off` at runtime. Contamination, insufficient kappa, or invalid JCS digest fails closed (`CalibrationError` / `ContaminationError`).
+- **Tests:** `tests/unit/offline/test_calibration_and_drift.py`, `T-CONTRACT-26FN-01`.
 
 ## Test obligations
 

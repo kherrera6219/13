@@ -1,0 +1,13 @@
+title = "dle-middleware gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Documented false positives for axis_10_regulator and axis_11_compliance dict keys in coordinate.py"
+commits = ["24d589bb74cdedf0cab811568defccd2e0d09cc2"]
+paths = ['''dle/host/services/coordinate\.py''']
+regexes = [
+  '''axis_10_regulator''',
+  '''axis_11_compliance''',
+]

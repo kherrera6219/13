@@ -17,5 +17,5 @@
   2. Every permitted transport request (`>= 5` multi-stage calls spanning embeddings, personas, writer, and claim extraction) targeted only `("https", "generativelanguage.googleapis.com", 443)`.
   3. Disallowed targets (`https://evil.example.com/exfil`, `http://generativelanguage.googleapis.com/v1beta/models`, `https://generativelanguage.googleapis.com:8443/v1beta/models`, and `http://169.254.169.254/latest/meta-data`) raised `EgressDenied` without reaching the transport layer.
   4. `ops.db.egress_log` recorded allowed and denied events with zero leakage of the API key canary or document text.
-- **SBOM Baseline (`reports/sbom.cdx.json`):** CycloneDX `1.6` manifest covering `51` production runtime dependencies.
+- **SBOM Baseline (`reports/sbom.cdx.json`):** CycloneDX `1.6` manifest covering `55` production runtime dependencies.
 - **Verification Run:** `pytest -q tests/security/test_deny_all_egress.py tests/unit/offline/test_evaluation_study.py` -> `11 passed`.

@@ -2,6 +2,18 @@
 
 Running record for agents. Newest entry first. Keep each entry short: what changed, what was learned, what is next.
 
+## 2026-11-29 — v0.1.0 Release Hardening, CI/Security Fixes, Policy Specs & Accessibility Report
+
+**State.** All remaining actionable repository, CI, dependency-security, documentation, and release-automation items for `v0.1.0` are complete (`ci` & `release` workflows, `0` npm/pip CVEs, `0` gitleaks findings, full `DVSS-P01`–`P14` specs, Section 508 / WCAG 2.2 AA ACR, refreshed 55-component CycloneDX 1.6 SBOM, and tagged `v0.1.0` release).
+
+**Changed.**
+- `.gitleaks.toml`, `pyproject.toml`, `tests/engines/test_phase4_orchestrator_conformance.py`, `.github/workflows/ci.yml`: Added `.gitleaks.toml` allowlist for documented false-positive `axis_10_regulator` / `axis_11_compliance` dict keys in `dle/host/services/coordinate.py`, added `@pytest.mark.live` (accepting `DLE_LIVE_GEMINI_API_KEY` or `GEMINI_API_KEY`) so `pytest -m live` exits 0 cleanly when unconfigured, added `[tool.mutmut]` 3.8.1 configuration in `pyproject.toml`, and updated `ci.yml` (`workflow_dispatch`, `dle tests offline` ruff/mypy scoping, `uv run mutmut run`).
+- `ui/package.json`, `ui/package-lock.json`, `.github/dependabot.yml`: Updated `vitest` (`^5.1.2`), `globals` (`^17.14.0`), and transitive `overrides` (`glob`, `minimatch`, `uuid`), clearing all 10 npm vulnerabilities (`2` critical, `8` moderate -> `0` vulnerabilities) while preserving `68/68` Storybook + `axe-core` WCAG AA pass and ignoring incompatible React 19 / Vite 7+ Dependabot majors.
+- `.github/workflows/release.yml`: Added automated `v*` release workflow running Python/UI/SCA/contract gates, `uv build`, CycloneDX 1.6 SBOM + `SHA256SUMS.txt`, Docker `/healthz` smoke test, `actions/attest-build-provenance@v4`, `actions/attest-sbom@v4`, and GitHub Release publishing.
+- `docs/specs/function_specs.md`, `reports/wcag_conformance_report.md`, `reports/sbom.cdx.json`, `docs/legal/third_party_licenses.md`, `docs/INDEX.md`, `docs/security/product_security_package.md`, `docs/plans/multi_phase_build_plan.md`, `reports/phase7_gate.md`, `reports/egress_attestation.md`, `docs/traceability/rtm.csv`, `README.md`, `CHANGELOG.md`: Completed kernel-format `DVSS-P01`–`P14` specifications, published `DLE-ACC-001` WCAG 2.2 AA report (verified `tokens.css` contrast `>= 4.57:1` + `68/68` `axe-core`), regenerated 55-component SBOM, and synced all checklists.
+
+**Next.** External operational milestones prior to external/regulated production deployment: live Gemini cloud `O3` study + `ADR-008` measurement + paid-tier data-governance review, FIPS 140-3 crypto validation, manual assistive-technology ATO walkthrough, and third-party penetration test.
+
 ## 2026-11-24 — Phase 7 Wave 7B Complete (v0.1.0 Release Gate, O3 Study, System Card, SBOM & Egress Attestation)
 
 **State.** Phase 7 (`DLE-EVL-003` / `O3`, `DLE-AIM`, `DLE-SEC-002 §2`, `DLE-CMR §10`) and the full Phases 0–7 build plan are complete and cleared via `reports/phase7_gate.md` (`dle-middleware:release`, `dle-middleware:0.1.0`).

@@ -47,6 +47,8 @@ Every document, specification, contract and plan for the DataLogicEngine 13-axis
 | DLE-SECP | Security and disclosure policy | `SECURITY.md` | G26 |
 | — | PR template, code owners, Dependabot | `.github/` | — |
 | — | CI pipeline (tests, SAST, SCA, secrets, SBOM) | `.github/workflows/ci.yml` | — |
+| — | Release pipeline (SLSA provenance, SBOM attestations, GitHub Release) | `.github/workflows/release.yml` | — |
+| — | Secret-scan allowlist configuration | `.gitleaks.toml` | — |
 | — | Custom static-analysis rules | `.semgrep/dle.yml` | — |
 | — | Build, lint, type and test configuration | `pyproject.toml`, `.pre-commit-config.yaml`, `.editorconfig` | — |
 
@@ -73,7 +75,8 @@ Every document, specification, contract and plan for the DataLogicEngine 13-axis
 | --- | --- | --- | --- |
 | IR-01–07 | OpenAPI for the Gemini façade and DLE endpoints | `contracts/openapi.yaml` | 1.0.0 |
 | — | Receipt schema | `contracts/receipt.schema.json` | 3.8.0 |
-| — | Coordinate schema | `contracts/coordinate.schema.json` | 3.7.1 (migrate in P1-20) |
+| — | Calibration artifact schema | `contracts/calibration.schema.json` | 1.0.0 |
+| — | Coordinate schema | `contracts/coordinate.schema.json` | 3.7.1 |
 | — | Role artifact schema | `contracts/role_artifact.schema.json` | 1.0.0 |
 | — | Claim extraction output schema | `contracts/prompts/claim_extraction.schema.json` | 1.0.0 |
 | FR-FN-01 | Bound function catalog schema | `contracts/functions.schema.json` | 1.0.0 |
@@ -127,8 +130,9 @@ Every document, specification, contract and plan for the DataLogicEngine 13-axis
 | DLE-VND-001 | Gemini 4 Carbon verification note | `docs/vendor/gemini_4_carbon_verification.md` | G5 |
 | DLE-GDE-001 | Developer quick start | `docs/guides/developer_quickstart.md` | G21 |
 | DLE-GDE-002 | Administrator and hardening guide | `docs/guides/admin_and_hardening_guide.md` | G22 |
-| DLE-SCT | System card template | `docs/templates/system_card_template.md` | G23 |
-| DLE-SEC-002 | Product security package | `docs/security/product_security_package.md` | G24 |
+| DLE-SCT | System card template & generated v0.1.0 card | `docs/templates/system_card_template.md`; `reports/system_card.md` | G23 |
+| DLE-SEC-002 | Product security package | `docs/security/product_security_package.md`; `reports/egress_attestation.md`; `reports/sbom.cdx.json` | G24 |
+| DLE-ACC-001 | Accessibility conformance report (Section 508 / WCAG 2.2 AA) | `reports/wcag_conformance_report.md` | — |
 | DLE-OPS-001 | Runbook and AI incident response | `docs/ops/runbook_and_incident_response.md` | G25 |
 | DLE-LGL-001 | Third-party license inventory | `docs/legal/third_party_licenses.md` | G26 |
 
@@ -149,13 +153,10 @@ Every document, specification, contract and plan for the DataLogicEngine 13-axis
 | DLE-REG-004 | Role profile and Axis 12 jurisdiction formats, role conduct, reference-list manifest | contracts/registry/persona_profile.schema.json, axis12_jurisdiction.schema.json, config/personas/conduct.yaml, config/reference/manifest.yaml | Approved 2026-11-20; reference files fetched at build |
 | DLE-REG-005 | Axis 13 interval record format and interval library | contracts/registry/axis13_interval.schema.json, dle/temporal/, config/registry/axis13_intervals.jsonl | Approved 2026-11-20 |
 
-## 11. Not yet written
+## 11. External & post-release operational items
 
-| Gap | Item | Waiting on |
+| Item | Scope | Status / Blocker |
 | --- | --- | --- |
-| G13 | Registry seed content for Axes 3–7, 12 and 13 (all 13 axis formats done: DLE-REG-001..005, DLE-SPC-003..005) | Decision D4 (pilot domain) |
-| G14 | Persona profile store content | D4 |
-| G15 | Pilot domain and source corpus plan | D4 |
-| G23 | Filled system card | Study results (phase 7) |
-| — | P01–P14 full one-page specs | Written in the phase that builds each function |
-| — | Function I/O schema pairs | Same |
+| Live Gemini cloud `O3` study & `ADR-008` measurement | Execute `offline/evaluate.py` and extractor benchmark against live Gemini cloud API (`GEMINI_API_KEY`) | Requires live API quota & paid-tier data-governance sign-off |
+| Regulated second domain corpus | Optional second pilot corpus beyond Warehouse Substitution (`config/pilots/warehouse_substitution/`) | Domain selection / customer corpus |
+| External security & ATO milestones | FIPS 140-3 crypto validation, third-party penetration test, manual AT walkthrough (`reports/wcag_conformance_report.md`) | External audit / customer ATO schedule |
